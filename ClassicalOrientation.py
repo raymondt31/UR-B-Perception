@@ -9,19 +9,16 @@ import matplotlib.pyplot as plt
 # Config
 # ══════════════════════════════════════════════════════════════════════════════
 
-L_THRESHOLD   = 60 # max L threshold for black
-
-# In the LAB color space, A > 128 = red, A < 128 = green
-# magnitude correlates to saturation
-A_THRESHOLD   = 135 # min A threshold for red
+L_THRESHOLD   = 60 
+A_THRESHOLD   = 135 
 
 MIN_BLOB_AREA = 50 # noise filter
-TOLERANCE     = 0.04 # prevents unnecessary adjustments with tiny mis-alignments
+TOLERANCE     = 0.04
 
-COLOR_LEFT    = (50,  220,  50) # BGR Green - color for left post
-COLOR_RIGHT   = (50,   50, 220) # BGR Red - color for right post
-COLOR_GATE    = (0,   165, 255) # BGR Orange - for "YOLO" Bounding Box
-COLOR_DASH_BG = (10,   10,  10) # BGR Black - for background
+COLOR_LEFT    = (50,  220,  50) 
+COLOR_RIGHT   = (50,   50, 220) 
+COLOR_GATE    = (0,   165, 255) 
+COLOR_DASH_BG = (10,   10,  10) 
 
 # POST_ASPECT_MIN = 0.15 -- might use these later
 # POST_ASPECT_MAX = 4.0
@@ -53,84 +50,90 @@ def enhance_underwater(img: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
 # ══════════════════════════════════════════════════════════════════════════════
-# Interactive gate box drawing -> YOLO Stand In
+# Interactive gate box drawing -> Replaced by YOLO
 # ══════════════════════════════════════════════════════════════════════════════
 
-class _DrawState:
-    def __init__(self):
-        self.drawing = False
-        self.start   = (0, 0)
-        self.rect    = None
+# class _DrawState:
+#     def __init__(self):
+#         self.drawing = False
+#         self.start   = (0, 0)
+#         self.rect    = None
 
 
-def interactive_gate_draw(image: np.ndarray) -> tuple:
-    """
-    Draw ONE bounding box around the full gate.
-    Returns (x, y, w, h) — same format YOLO outputs.
+# def interactive_gate_draw(image: np.ndarray) -> tuple:
+#     """
+#     Draw ONE bounding box around the full gate.
+#     Returns (x, y, w, h) — same format YOLO outputs.
 
-    ┌─ SWAP POINT ──────────────────────────────────────────────────────────┐
-    │  Replace with YOLO detection:                                         │
-    │      results  = yolo_model(image)                                     │
-    │      x, y, w, h = results[0].boxes.xywh[gate_class_idx]              │
-    │      return (int(x), int(y), int(w), int(h))                         │
-    └───────────────────────────────────────────────────────────────────────┘
-    """
-    state = _DrawState()
+#     ┌─ SWAP POINT ──────────────────────────────────────────────────────────┐
+#     │  Replace with YOLO detection:                                         │
+#     │      results  = yolo_model(image)                                     │
+#     │      x, y, w, h = results[0].boxes.xywh[gate_class_idx]              │
+#     │      return (int(x), int(y), int(w), int(h))                         │
+#     └───────────────────────────────────────────────────────────────────────┘
+#     """
+#     state = _DrawState()
 
-    def mouse_cb(event, x, y, flags, _param):
-        if event == cv2.EVENT_LBUTTONDOWN:
-            state.drawing = True
-            state.start   = (x, y)
-        elif event == cv2.EVENT_MOUSEMOVE and state.drawing:
-            state.rect = (*state.start, x, y)
-        elif event == cv2.EVENT_LBUTTONUP:
-            state.drawing = False
-            state.rect    = (*state.start, x, y)
+#     def mouse_cb(event, x, y, flags, _param):
+#         if event == cv2.EVENT_LBUTTONDOWN:
+#             state.drawing = True
+#             state.start   = (x, y)
+#         elif event == cv2.EVENT_MOUSEMOVE and state.drawing:
+#             state.rect = (*state.start, x, y)
+#         elif event == cv2.EVENT_LBUTTONUP:
+#             state.drawing = False
+#             state.rect    = (*state.start, x, y)
 
-    win = "Gate Box — drag around full gate, SPACE/ENTER to confirm | Q=quit"
-    cv2.namedWindow(win, cv2.WINDOW_NORMAL)
-    cv2.setMouseCallback(win, mouse_cb)
+#     win = "Gate Box — drag around full gate, SPACE/ENTER to confirm | Q=quit"
+#     cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+#     cv2.setMouseCallback(win, mouse_cb)
 
-    print("\n  Draw a box around the ENTIRE gate (both posts + crossbar)")
-    print("  Left-drag = draw  |  SPACE/ENTER = confirm  |  Q = quit\n")
+#     print("\n  Draw a box around the ENTIRE gate (both posts + crossbar)")
+#     print("  Left-drag = draw  |  SPACE/ENTER = confirm  |  Q = quit\n")
 
-    while True:
-        display = image.copy()
-        if state.rect:
-            x1, y1, x2, y2 = state.rect
-            cv2.rectangle(display, (x1, y1), (x2, y2), COLOR_GATE, 2)
-            cv2.putText(display, "GATE", (x1+4, y1-6),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.65, COLOR_GATE, 2)
-        cv2.putText(display,
-                    "Draw box around FULL GATE  (SPACE=confirm  Q=quit)",
-                    (10, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 0), 2)
-        cv2.imshow(win, display)
+#     while True:
+#         display = image.copy()
+#         if state.rect:
+#             x1, y1, x2, y2 = state.rect
+#             cv2.rectangle(display, (x1, y1), (x2, y2), COLOR_GATE, 2)
+#             cv2.putText(display, "GATE", (x1+4, y1-6),
+#                         cv2.FONT_HERSHEY_SIMPLEX, 0.65, COLOR_GATE, 2)
+#         cv2.putText(display,
+#                     "Draw box around FULL GATE  (SPACE=confirm  Q=quit)",
+#                     (10, 26), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 0), 2)
+#         cv2.imshow(win, display)
 
-        key = cv2.waitKey(16) & 0xFF
-        if key in (13, 32) and state.rect:
-            x1, y1, x2, y2 = state.rect
-            x1, x2 = sorted([x1, x2])
-            y1, y2 = sorted([y1, y2])
-            roi = (x1, y1, max(1, x2-x1), max(1, y2-y1))
-            print(f"  → Gate box confirmed: x={x1} y={y1} w={x2-x1} h={y2-y1}")
-            cv2.destroyWindow(win)
-            return roi
-        elif key == ord('q'):
-            cv2.destroyAllWindows()
-            sys.exit(0)
-
+#         key = cv2.waitKey(16) & 0xFF
+#         if key in (13, 32) and state.rect:
+#             x1, y1, x2, y2 = state.rect
+#             x1, x2 = sorted([x1, x2])
+#             y1, y2 = sorted([y1, y2])
+#             roi = (x1, y1, max(1, x2-x1), max(1, y2-y1))
+#             print(f"  → Gate box confirmed: x={x1} y={y1} w={x2-x1} h={y2-y1}")
+#             cv2.destroyWindow(win)
+#             return roi
+#         elif key == ord('q'):
+#             cv2.destroyAllWindows()
+#             sys.exit(0)
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Segmentation
 # ══════════════════════════════════════════════════════════════════════════════
 
 def segment_black_lab(crop: np.ndarray,
+                      use_percentile: bool = True, # False for raw value thresholding
+                      percentile: float = 15,
                       l_threshold: int = L_THRESHOLD) -> np.ndarray:
     lab  = cv2.cvtColor(crop, cv2.COLOR_BGR2LAB)
     l_ch = lab[:, :, 0]
 
-    # Pixel below l_thresh -> set to 255, else set to 0
-    _, mask = cv2.threshold(l_ch, l_threshold, 255, cv2.THRESH_BINARY_INV)
+    # Percentile-based thresholding (set as default)
+    if use_percentile:
+        dynamic_threshold = np.percentile(l_ch, percentile)
+        _, mask = cv2.threshold(l_ch, dynamic_threshold, 255, cv2.THRESH_BINARY_INV)
+    else:
+        # Fixed threshold fallback — use --l-threshold to tune
+        _, mask = cv2.threshold(l_ch, l_threshold, 255, cv2.THRESH_BINARY_INV)
 
     # Clean up noise
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
@@ -218,13 +221,14 @@ def largest_blob_by_aspect(mask, min_area=MIN_BLOB_AREA,
 def detect_posts(image: np.ndarray,
                  gate_roi: tuple,
                  l_threshold: int = L_THRESHOLD,
-                 a_threshold: int = A_THRESHOLD):
+                 a_threshold: int = A_THRESHOLD,
+                 percentile: float = 15.0):
     gx, gy, gw, gh = gate_roi
 
     # slice the gate to isolate the black half
     crop = image[gy:gy+gh, gx:gx+gw]
 
-    black_mask = segment_black_lab(crop, l_threshold)
+    black_mask = segment_black_lab(crop)
     red_mask = np.zeros_like(black_mask)
 
     divider_y = gh // 2
@@ -509,16 +513,25 @@ def calibrate_thresholds(image: np.ndarray, gate_roi: tuple):
 def parse_args():
     p = argparse.ArgumentParser(
         description="Gate alignment — LAB black panel primary segmentation")
+    
+    # Required Arguments
     p.add_argument("--img",         required=True,
                    help="Path to input image")
+    p.add_argument("--box", type=int, nargs=4, required=True,
+               metavar=("X", "Y", "W", "H"),
+               help="YOLO gate bounding box as top-left x y w h")
+
+    # Optional Arguments for Tuning
+    p.add_argument("--percentile", type=float, default=15.0,
+               help="Darkest N percent of pixels treated as black (default 15.0)")
     p.add_argument("--calibrate",   action="store_true",
                    help="Open dual threshold calibration window first")
     p.add_argument("--l-threshold", type=int, default=L_THRESHOLD,
                    help=f"LAB L threshold for black (default {L_THRESHOLD})")
     p.add_argument("--a-threshold", type=int, default=A_THRESHOLD,
                    help=f"LAB A threshold for red   (default {A_THRESHOLD})")
+    
     return p.parse_args()
-
 
 if __name__ == "__main__":
     args = parse_args()
@@ -530,10 +543,11 @@ if __name__ == "__main__":
     img = enhance_underwater(raw)
 
     # ── Step 1: Draw gate box ─────────────────────────────────────────────────
-    print("\n" + "="*54)
-    print("  STEP 1 — Draw the YOLO gate bounding box")
-    print("="*54)
-    gate_roi = interactive_gate_draw(img)
+    # print("\n" + "="*54)
+    # print("  STEP 1 — Draw the YOLO gate bounding box")
+    # print("="*54)
+    # gate_roi = interactive_gate_draw(img)
+    gate_roi = tuple(args.box)
 
     # ── Step 2: Optional calibration ──────────────────────────────────────────
     l_thresh = args.l_threshold
@@ -547,7 +561,7 @@ if __name__ == "__main__":
     # ── Step 3: Detect posts ──────────────────────────────────────────────────
     print("\nDetecting posts via BLACK panel segmentation (primary)...")
     crop, black_mask, red_mask, left_stats, right_stats, divider_y = \
-        detect_posts(img, gate_roi, l_thresh, a_thresh)
+        detect_posts(img, gate_roi, l_thresh, a_thresh, percentile=args.percentile)
 
     if left_stats is None:
         print("  [WARN] Left post not detected  (no black blob in upper-left zone)")
@@ -584,21 +598,21 @@ if __name__ == "__main__":
                             aln, divider_y, black_mask, red_mask)
     draw_dashboard(canvas, aln)
 
-    # Colour-coded masks for display
+    # Color-coded masks for display
     gx, gy, gw, gh = gate_roi
     mid_x = gw // 2
 
-    black_colour = cv2.cvtColor(black_mask, cv2.COLOR_GRAY2BGR)
-    red_colour   = cv2.cvtColor(red_mask,   cv2.COLOR_GRAY2BGR)
+    black_color = cv2.cvtColor(black_mask, cv2.COLOR_GRAY2BGR)
+    red_color   = cv2.cvtColor(red_mask,   cv2.COLOR_GRAY2BGR)
 
     # Left zone = green, right zone = blue
-    black_colour[:divider_y, :mid_x][black_mask[:divider_y, :mid_x] == 255] = COLOR_LEFT
-    black_colour[divider_y:, mid_x:][black_mask[divider_y:, mid_x:] == 255] = COLOR_RIGHT
+    black_color[:divider_y, :mid_x][black_mask[:divider_y, :mid_x] == 255] = COLOR_LEFT
+    black_color[divider_y:, mid_x:][black_mask[divider_y:, mid_x:] == 255] = COLOR_RIGHT
     # Remaining black pixels (outside zones) shown as grey
     grey_mask = black_mask.copy()
     grey_mask[:divider_y, :mid_x] = 0
     grey_mask[divider_y:, mid_x:] = 0
-    black_colour[grey_mask == 255] = (100, 100, 100)
+    black_color[grey_mask == 255] = (100, 100, 100)
 
     fig, axes = plt.subplots(1, 2, figsize=(26, 7))
 
@@ -608,13 +622,7 @@ if __name__ == "__main__":
         fontsize=10)
     axes[0].axis("off")
 
-    #axes[1].imshow(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
-    #axes[1].set_title(f"Gate crop\nL={l_thresh}  A={a_thresh}")
-    #axes[1].axvline(x=mid_x,     color="white", linewidth=1, linestyle="--")
-    #axes[1].axhline(y=divider_y, color="cyan",  linewidth=1, linestyle="--")
-    #xes[1].axis("off")
-
-    axes[1].imshow(cv2.cvtColor(black_colour, cv2.COLOR_BGR2RGB))
+    axes[1].imshow(cv2.cvtColor(black_color, cv2.COLOR_BGR2RGB))
     axes[1].set_title("BLACK mask (L channel) — PRIMARY\n"
                        "Green=left zone  Blue=right zone  Grey=outside zones")
     axes[1].axvline(x=mid_x,     color="white", linewidth=1, linestyle="--")

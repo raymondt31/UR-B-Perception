@@ -5,12 +5,18 @@ import torch
 import threading
 import numpy as np
 from modules.xfeat import XFeat
+import argparse
+
+p = argparse.ArgumentParser()
+p.add_argument("--ref", 
+               help="Path to reference gate image") #TODO: set default=[as a backup]
+args = p.parse_args()
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Config
 # ══════════════════════════════════════════════════════════════════════════════
 
-REF_IMAGE_PATH = "GatePOC.png"
+REF_IMAGE_PATH = args.ref
 CAMERA_INDEX = 0 # Channel for Phone Camera
 WIDTH, HEIGHT = 640, 480
 MAX_KPTS = 2048
@@ -39,6 +45,7 @@ class FrameGrabber(threading.Thread):
         ret, self.frame = self.cap.read()
         if not ret or self.frame is None:
             sys.exit(f"[ERROR] Unable to access camera device index: {index}")
+        self._lock = threading.Lock()
         self.running = False
 
     def run(self):
@@ -46,11 +53,13 @@ class FrameGrabber(threading.Thread):
         while self.running:
             ret, frame = self.cap.read()
             if ret and frame is not None:
-                self.frame = frame
+                with self._lock:
+                    self.frame = frame
             time.sleep(0.005)
 
     def get_frame(self):
-        return self.frame.copy() if self.frame is not None else None
+        with self._lock:
+            return self.frame.copy() if self.frame is not None else None
 
     def stop(self):
         self.running = False
@@ -67,11 +76,12 @@ def enhance_underwater(img):
     lab = cv2.merge((clahe.apply(l), a, b))
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
-"""Use the known homography matrix and corner coordinates of the 
-reference gate to calculate how the corners have been translated.
-For lateral, compare distance from cameras center to gate's center. 
-For yaw, compare the heights of the gate posts (difference in the corner coords)"""
 def compute_alignment(H, ref_w, ref_h, frame_w, tolerance=TOLERANCE):
+    """Use the known homography matrix and corner coordinates of the 
+    reference gate to calculate how the corners have been translated.
+    For lateral, compare distance from cameras center to gate's center. 
+    For yaw, compare the heights of the gate posts (difference in the corner coords)"""
+
     corners_ref = np.array([
         [0, 0], [ref_w, 0], [ref_w, ref_h], [0, ref_h]
     ], dtype=np.float32).reshape(-1, 1, 2)
